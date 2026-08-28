@@ -2,6 +2,7 @@
 
 from collections.abc import Callable, Coroutine
 from dataclasses import dataclass
+from datetime import date, timedelta
 import sys
 from typing import Any, Final
 
@@ -38,6 +39,7 @@ from homeassistant.components.sensor import (
 from homeassistant.components.switch import SwitchEntityDescription
 from homeassistant.const import UnitOfEnergy, UnitOfTemperature, UnitOfTime
 from homeassistant.helpers.entity import EntityCategory, EntityDescription
+from homeassistant.util import dt as dt_util
 
 try:
     from homeassistant.components.water_heater import WaterHeaterEntityDescription
@@ -900,6 +902,48 @@ ARISTON_NUMBER_TYPES: list[AristonNumberEntityDescription] = [
     ),
 ]
 
+HOLIDAY_SELECT_OFF: Final[str] = "Uit"
+HOLIDAY_DURATION_OPTIONS: Final[dict[str, int]] = {
+    "1 dag": 1,
+    "2 dagen": 2,
+    "3 dagen": 3,
+    "1 week": 7,
+    "2 weken": 14,
+}
+
+
+def holiday_current_option(entity: Any) -> str | None:
+    """Map the device holidayUntil field to a duration option."""
+    until = entity.device.data.get("holidayUntil")
+    if not until:
+        return HOLIDAY_SELECT_OFF
+    try:
+        end = date.fromisoformat(str(until)[:10])
+    except ValueError:
+        return None
+    days_left = (end - dt_util.now().date()).days
+    if days_left < 0:
+        # Holiday al verlopen: toon als uit (de app doet dat ook).
+        return HOLIDAY_SELECT_OFF
+    for label, duration in HOLIDAY_DURATION_OPTIONS.items():
+        if duration == days_left:
+            return label
+    return None
+
+
+async def holiday_select_option(entity: Any, option: str) -> None:
+    """Set or clear the Velis holiday for the chosen duration."""
+    if option == HOLIDAY_SELECT_OFF:
+        await entity.device.async_set_velis_holiday(None)
+        return
+    duration = HOLIDAY_DURATION_OPTIONS.get(option)
+    if duration is None:
+        raise ValueError(f"Unknown holiday option: {option}")
+    await entity.device.async_set_velis_holiday(
+        dt_util.now().date() + timedelta(days=duration)
+    )
+
+
 ARISTON_SELECT_TYPES: list[AristonSelectEntityDescription] = [
     AristonSelectEntityDescription(
         key=ConsumptionProperties.CURRENCY,
@@ -975,5 +1019,23 @@ ARISTON_SELECT_TYPES: list[AristonSelectEntityDescription] = [
         option: entity.device.async_set_water_heater_operation_mode(option),
         system_types=[SystemType.VELIS],
         whe_types=[WheType.Evo],
+    ),
+    AristonSelectEntityDescription(
+        key="holiday",
+        name=f"{NAME} holiday",
+        icon="mdi:beach",
+        get_current_option=holiday_current_option,
+        get_options=lambda entity: [HOLIDAY_SELECT_OFF, *HOLIDAY_DURATION_OPTIONS],
+        select_option=holiday_select_option,
+        extra_states=[
+            {
+                EXTRA_STATE_ATTRIBUTE: "holiday_until",
+                EXTRA_STATE_DEVICE_METHOD: lambda entity: entity.device.data.get(
+                    "holidayUntil"
+                ),
+            }
+        ],
+        system_types=[SystemType.VELIS],
+        whe_types=[WheType.NuosSplit],
     ),
 ]

@@ -11,6 +11,6 @@
   "loggers": ["ariston"],
   "requirements": ["ariston @ file:///config/dev/wheels/ariston-0.19.9+patch2-py3-none-any.whl"],
   "ssdp": [],
-  "version": "0.19.9+patch2",
+  "version": "0.19.9+patch3",
   "zeroconf": []
 }
