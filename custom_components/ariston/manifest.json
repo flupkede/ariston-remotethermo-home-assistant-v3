@@ -1,16 +1,16 @@
 {
   "domain": "ariston",
   "name": "Ariston",
-  "codeowners": ["@fustom"],
+  "codeowners": ["@fustom", "@flupkede"],
   "config_flow": true,
   "dependencies": [],
-  "documentation": "https://github.com/fustom/ariston-remotethermo-home-assistant-v3",
+  "documentation": "https://github.com/flupkede/ariston-remotethermo-home-assistant-v3",
   "homekit": {},
   "iot_class": "cloud_polling",
-  "issue_tracker": "https://github.com/fustom/ariston-remotethermo-home-assistant-v3/issues",
+  "issue_tracker": "https://github.com/flupkede/ariston-remotethermo-home-assistant-v3/issues",
   "loggers": ["ariston"],
-  "requirements": ["ariston @ file:///config/dev/wheels/ariston-0.19.9+patch2-py3-none-any.whl"],
+  "requirements": ["ariston @ file:///config/dev/wheels/ariston-0.19.9+patch3-py3-none-any.whl"],
   "ssdp": [],
-  "version": "0.19.9+patch3",
+  "version": "0.19.9+patch4",
   "zeroconf": []
 }
